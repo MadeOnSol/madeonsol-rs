@@ -5,8 +5,8 @@
 //! MADEONSOL_API_KEY=msk_... cargo run --example deployer_alerts
 //! ```
 //!
-//! NOTE: the `tier` filter is PRO/ULTRA only. On the free tier this still works,
-//! it just returns alerts across all tiers.
+//! NOTE: the `tier` filter works on every tier, free included; free-tier
+//! deployer alerts arrive 5 minutes delayed.
 //!
 //! Get a free API key (200 req/day, no card) at https://madeonsol.com/pricing.
 
