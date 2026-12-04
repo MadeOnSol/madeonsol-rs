@@ -8,7 +8,7 @@ use crate::types::*;
 ///
 /// Alerts fire when a token's market cap drops below the configured threshold
 /// (and optionally again on recovery). Delivered via WebSocket channel
-/// `price:alerts` and/or HMAC-signed webhook.
+/// `price_alert:events` and/or HMAC-signed webhook.
 #[derive(Debug, Clone)]
 pub struct PriceAlerts {
     pub(crate) core: Arc<HttpCore>,
