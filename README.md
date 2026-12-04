@@ -208,7 +208,7 @@ Every "first KOL buy on a token mint" event — when a tracked KOL is the first 
 **Backtest:** S-tier scouts attract ≥3 follow-on KOLs within 4h ~50% of the time vs ~14% baseline (38d / 491k buys / 72,549 events). Public leaderboard at <https://madeonsol.com/kol/scouts>.
 
 ```rust
-use madeonsol::{FirstTouchPreset, FirstTouchesParams, ScoutTier};
+use madeonsol::types::{FirstTouchPreset, FirstTouchesParams, ScoutTier};
 
 let res = client
     .kol
@@ -233,7 +233,7 @@ for e in res.events {
 **Webhook subscriptions** (Ultra, up to 10 active per user) — push delivery, HMAC-SHA256 signed:
 
 ```rust
-use madeonsol::{FirstTouchSubscriptionCreateParams, FirstTouchSubscriptionFilters, ScoutTier, CoordinationDeliveryMode};
+use madeonsol::types::{FirstTouchSubscriptionCreateParams, FirstTouchSubscriptionFilters, ScoutTier, CoordinationDeliveryMode};
 
 let res = client
     .first_touch_subscriptions
@@ -246,6 +246,7 @@ let res = client
         }),
         delivery_mode: Some(CoordinationDeliveryMode::Webhook),
         webhook_url: Some("https://you.com/hooks/scout".into()),
+        ..Default::default()
     })
     .await?;
 // store res.webhook_secret — shown ONCE
@@ -377,12 +378,16 @@ for s in &scouts.scouts {
 
 // KOL consensus on a token
 let consensus = client.token.kol_consensus("So11111111111111111111111111111111111111112").await?;
-println!("{} buyers, {} sellers, exit rate {:?}%",
-    consensus.total_kol_buyers, consensus.total_kol_sellers, consensus.kol_exit_rate);
+if let Some(c) = &consensus.consensus {
+    println!("{} buyers, {} sellers, exit rate {:?}%",
+        c.total_kol_buyers, c.total_kol_sellers, c.kol_exit_rate);
+}
 
 // Peak MC history
 let peak = client.token.peak_history("So11111111111111111111111111111111111111112").await?;
-println!("ATH: {:?}, decline: {:?}%", peak.peak_mc_usd, peak.decline_from_peak_pct);
+if let Some(h) = &peak.peak_history {
+    println!("ATH: {:?}, decline: {:?}%", h.peak_mc_usd, h.decline_from_peak_pct);
+}
 
 // 1-minute OHLC candles (PRO/ULTRA)
 use madeonsol::types::CandlesParams;
@@ -732,11 +737,11 @@ let depth = client
 
 for p in &depth.pools {
     println!(
-        "{} ({}, {}): spot {} SOL — {} SOL moves price 1%",
+        "{} ({}, {}): spot {} SOL — {:?} SOL moves price 1%",
         p.pool_address, p.dex, p.source, p.spot_price_sol, p.to_move_price.pct_1,
     );
     for q in &p.quotes {
-        println!("  buy {} SOL → {} tokens ({}% impact)", q.size_sol, q.tokens_out, q.price_impact_pct);
+        println!("  buy {} SOL → {:?} tokens ({:?}% impact)", q.size_sol, q.tokens_out, q.price_impact_pct);
     }
 }
 for u in &depth.unsupported_pools {
