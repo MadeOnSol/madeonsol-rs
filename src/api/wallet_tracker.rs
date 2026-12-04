@@ -5,7 +5,7 @@ use crate::error::Result;
 use crate::types::*;
 
 /// Wallet tracker — watch arbitrary Solana wallets for swap and transfer events.
-/// Limits: BASIC=10, PRO=50, ULTRA=100. 120-day event retention.
+/// Limits per chain: PRO 50, ULTRA 250, BUSINESS 1,000 (the Free tier has no wallet tracker). 120-day event retention.
 #[derive(Debug, Clone)]
 pub struct WalletTracker {
     pub(crate) core: Arc<HttpCore>,

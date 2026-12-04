@@ -323,7 +323,7 @@ println!("{} deploys from watchlisted deployers", tracked.count);
 
 ## Price alerts *(new in 0.10)*
 
-Get notified when a token's market cap drops below a threshold (and optionally on recovery). PRO: 5 rules, ULTRA: 25 rules. Delivered via WebSocket channel `price:alerts` and/or HMAC-signed webhook.
+Get notified when a token's market cap drops below a threshold (and optionally on recovery). Active alerts per chain: PRO 5, ULTRA 50, BUSINESS 150. Delivered via WebSocket channel `price_alert:events` and/or HMAC-signed webhook.
 
 ```rust
 # async fn run(client: madeonsol::MadeOnSol) -> Result<(), Box<dyn std::error::Error>> {
