@@ -4,7 +4,7 @@ use crate::client::HttpCore;
 use crate::error::Result;
 use crate::types::*;
 
-/// Webhook management (PRO: 3, ULTRA: 10).
+/// Webhook management (PRO: 3, ULTRA: 10, BUSINESS: 30).
 #[derive(Debug, Clone)]
 pub struct Webhooks {
     pub(crate) core: Arc<HttpCore>,

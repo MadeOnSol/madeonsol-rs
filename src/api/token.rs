@@ -131,6 +131,16 @@ impl Token {
             .await
     }
 
+    /// v0.35 — Insider sell pressure (`GET /tokens/{mint}/insider-flow`,
+    /// PRO+): net SOL selling by the creator, early buyers, bundlers and KOLs
+    /// over the last 5 and 15 minutes, against buy volume and liquidity.
+    /// Unproven amounts are `None` with `null_reasons`, never 0. Cached 15 s.
+    pub async fn insider_flow(&self, mint: &str) -> Result<TokenInsiderFlowResponse> {
+        self.core
+            .get(&format!("/tokens/{}/insider-flow", mint), &())
+            .await
+    }
+
     /// v0.34 — ONE figure for a terminal (`GET /tokens/{mint}/bundle-share`,
     /// PRO+): `bundled_pct_of_supply_now`, the share of circulating supply held
     /// RIGHT NOW by every bundle wallet (launch cohort ∪ coordinated buy
