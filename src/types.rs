@@ -480,6 +480,8 @@ pub struct KolFeedResponse {
     pub delay: FreeTierDelayMeta,
     #[serde(default, rename = "_rid")]
     pub _rid: Option<String>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -530,6 +532,35 @@ pub struct KolLeaderboardEntry {
     /// Average entry market cap (USD) over the period; `None` when unknown.
     #[serde(default)]
     pub avg_entry_mc_usd: Option<f64>,
+    /// `classifier_076` | `fifo_auto_v2` | `in_window_auto_512`.
+    #[serde(default)]
+    pub strategy_tag_source: Option<String>,
+    #[serde(default)]
+    pub auto_strategy_tag_source: Option<String>,
+    /// `fifo_full_history` | `unavailable`; absent = the in-window win rate.
+    #[serde(default)]
+    pub win_rate_method: Option<String>,
+    /// `available` | `partial` | `insufficient_sample` | `no_known_positions` | `no_closed_positions` | `unavailable` | `not_computed_for_period`.
+    #[serde(default)]
+    pub win_rate_status: Option<String>,
+    /// `7d` | `30d`.
+    #[serde(default)]
+    pub win_rate_window: Option<String>,
+    #[serde(default)]
+    pub win_rate_rule_version: Option<String>,
+    #[serde(default)]
+    pub win_rate_computed_at: Option<String>,
+    /// Win-rate denominator for win_rate_window.
+    #[serde(default)]
+    pub closed_positions_known: Option<u32>,
+    #[serde(default)]
+    pub unknown_realizations_winrate: Option<u32>,
+    #[serde(default)]
+    pub unknown_realizations: Option<u32>,
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -602,6 +633,8 @@ pub struct KolPnlByToken {
     pub first_trade: Option<String>,
     #[serde(default)]
     pub last_trade: Option<String>,
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -832,6 +865,12 @@ pub struct HotToken {
     pub unique_strategies: Option<u32>,
     #[serde(default)]
     pub strategies: Option<Vec<String>>,
+    /// Sells with unknown proceeds, left out of total_sell_sol and net flow. None = not measured.
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
+    /// false when unknown_proceeds_sells > 0. None = not measured.
+    #[serde(default)]
+    pub sell_sol_complete: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -874,6 +913,9 @@ pub struct KolPnlCurvePoint {
     pub day_pnl: f64,
     pub cumulative_pnl: f64,
     pub trades: u32,
+    /// Sells with unknown proceeds on this day.
+    #[serde(default)]
+    pub unknown_sells: Option<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -898,6 +940,11 @@ pub struct KolClosedPosition {
     pub held_value_sol: Option<f64>,
     #[serde(default)]
     pub unrealized_pnl_sol: Option<f64>,
+    /// `known` | `unknown`.
+    #[serde(default)]
+    pub realization_status: Option<String>,
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -939,6 +986,14 @@ pub struct KolPnlResponse {
     #[serde(default)]
     pub open_positions: Option<Vec<KolOpenPosition>>,
     pub period: String,
+    /// Sells with unknown proceeds in the window. 0 when complete.
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
+    /// Positions excluded from realized PnL / win rate / ROI. 0 when complete.
+    #[serde(default)]
+    pub unknown_realizations: Option<u32>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -1083,6 +1138,59 @@ pub struct KolCompareProfile {
     pub percentile_winrate_30d: Option<f64>,
     #[serde(default)]
     pub percentile_early_entry_30d: Option<f64>,
+    /// `classifier_076` | `fifo_auto_v2` | `in_window_auto_512`.
+    #[serde(default)]
+    pub strategy_tag_source: Option<String>,
+    /// `fifo_auto_v2` | `in_window_auto_512`.
+    #[serde(default)]
+    pub auto_strategy_tag_source: Option<String>,
+    /// `fifo_full_history` | `unavailable`; absent = the in-window method.
+    #[serde(default)]
+    pub winrate_method: Option<String>,
+    #[serde(default)]
+    pub winrate_rule_version: Option<String>,
+    #[serde(default)]
+    pub winrate_definition: Option<String>,
+    #[serde(default)]
+    pub winrate_computed_at: Option<String>,
+    /// Minimum known closed positions before a win rate is published.
+    #[serde(default)]
+    pub winrate_min_known: Option<u32>,
+    /// Status of winrate_30d: `available` | `partial` | `insufficient_sample` | `no_known_positions` | `no_closed_positions` | `unavailable`.
+    #[serde(default)]
+    pub winrate_status: Option<String>,
+    #[serde(default)]
+    pub winrate_status_7d: Option<String>,
+    #[serde(default)]
+    pub winrate_status_30d: Option<String>,
+    /// Win-rate denominator: lots whose realization is proven.
+    #[serde(default)]
+    pub closed_positions_known_7d: Option<u32>,
+    #[serde(default)]
+    pub closed_positions_known_30d: Option<u32>,
+    /// Known + unknown realizations.
+    #[serde(default)]
+    pub closed_positions_all_7d: Option<u32>,
+    #[serde(default)]
+    pub closed_positions_all_30d: Option<u32>,
+    /// Unproven realizations: never a win or loss, not in the denominator.
+    #[serde(default)]
+    pub unknown_realizations_7d: Option<u32>,
+    #[serde(default)]
+    pub unknown_realizations_30d: Option<u32>,
+    #[serde(default)]
+    pub unknown_by_reason_30d: Option<HashMap<String, u32>>,
+    /// Positions excluded from pnl_7d for unknown proceeds.
+    #[serde(default)]
+    pub pnl_unknown_realizations_7d: Option<u32>,
+    /// Positions with a sell of unknown proceeds, excluded from PnL / win rate / ROI.
+    #[serde(default)]
+    pub unknown_realizations: Option<u32>,
+    #[serde(default)]
+    pub unknown_proceeds_sells: Option<u32>,
+    /// Empty when complete.
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2025,6 +2133,8 @@ pub struct DeployerProfileResponse {
     pub capital_intelligence: Option<serde_json::Value>,
     #[serde(default, rename = "_rid")]
     pub _rid: Option<String>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
 }
 
 /// Not what `GET /deployer-hunter/{wallet}` returns — use [`DeployerProfileResponse`].
@@ -2625,6 +2735,12 @@ pub struct AlphaWalletEntry {
     pub active_hours: Option<f64>,
     #[serde(default)]
     pub bot_confidence: Option<String>,
+    /// Early-buyer pairs with unknown realization, excluded from win_rate / net_pnl_sol / roi.
+    #[serde(default)]
+    pub unknown_realizations: Option<u32>,
+    /// SOL bought on those pairs, left out of net_pnl_sol and roi.
+    #[serde(default)]
+    pub unknown_cost_basis_sol: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2663,27 +2779,68 @@ pub struct AlphaWalletBotSignal {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AlphaWalletSummary {
+    #[serde(default)]
     pub tokens_traded: u32,
+    #[serde(default)]
     pub wins: u32,
+    #[serde(default)]
     pub losses: u32,
     pub win_rate: Option<f64>,
+    #[serde(default)]
     pub net_pnl_sol: f64,
+    #[serde(default)]
     pub total_vol_sol: f64,
     pub roi: Option<f64>,
     pub avg_rank: Option<f64>,
     pub best_rank: Option<f64>,
+    #[serde(default)]
     pub bundle_rate: f64,
+    #[serde(default)]
     pub buy_size_stddev: f64,
     pub active_hours: Option<f64>,
+    #[serde(default)]
     pub bot_confidence: String,
+    #[serde(default)]
     pub night_only_activity: bool,
+    #[serde(default)]
+    pub wallet: Option<String>,
+    #[serde(default)]
+    pub total_sol_bought: Option<f64>,
+    #[serde(default)]
+    pub total_sol_sold: Option<f64>,
+    /// Early-buyer pairs with unknown realization, excluded from win_rate / net_pnl_sol / roi.
+    #[serde(default)]
+    pub unknown_realizations: Option<u32>,
+    /// SOL bought on those pairs, left out of net_pnl_sol and roi.
+    #[serde(default)]
+    pub unknown_cost_basis_sol: Option<f64>,
+    #[serde(default)]
+    pub total_buys: Option<u32>,
+    #[serde(default)]
+    pub total_sells: Option<u32>,
+    #[serde(default)]
+    pub last_seen: Option<String>,
+    /// Bot-signal codes, e.g. `fixed_buy_size`, `bundle_entries`, `night_only_activity`.
+    #[serde(default)]
+    pub bot_signals: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AlphaWalletResponse {
+    /// Early-buyer tokens of this wallet (the array the API returns).
+    #[serde(default)]
+    pub tokens: Vec<AlphaWalletToken>,
+    #[serde(default)]
+    pub coverage: Option<TokenTradesCoverage>,
+    /// Not sent by the API at this level (see `summary.wallet`); kept for compatibility.
+    #[serde(default)]
     pub wallet: String,
     pub summary: AlphaWalletSummary,
+    /// Not sent by the API; use `tokens`. Kept for compatibility (always empty).
+    #[serde(default)]
     pub positions: Vec<AlphaWalletPosition>,
+    /// Not sent at this level; see `summary.bot_signals`. Kept for compatibility (always empty).
+    #[serde(default)]
     pub bot_signals: Vec<AlphaWalletBotSignal>,
 }
 
@@ -2742,6 +2899,9 @@ pub struct AlphaCapTableBuyer {
     /// of their own `first_buy_at` (no hindsight).
     #[serde(default)]
     pub scout_score: Option<CapTableScoutScore>,
+    /// `measured` | `unknown_consideration`.
+    #[serde(default)]
+    pub first_buy_sol_status: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2959,6 +3119,12 @@ pub struct TokenResponseBody {
     pub mev_volume_pct: Option<HashMap<String, Option<f64>>>,
     #[serde(default)]
     pub history_age_seconds: Option<u64>,
+    /// `ok` | `unavailable` | `no_price_reference` | `implausible_vs_price`.
+    #[serde(default)]
+    pub vwap_status: Option<String>,
+    /// Per token on `batch()` items.
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2975,6 +3141,11 @@ pub struct TokenResponse {
     pub include_errors: Option<HashMap<String, serde_json::Value>>,
     #[serde(default)]
     pub included: Option<Vec<String>>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
+    /// Only with `include=flow_24h` on ULTRA+.
+    #[serde(default)]
+    pub flow_24h: Option<TokenFlow24h>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -3647,6 +3818,10 @@ pub struct TokenHoldersResponse {
     /// v0.34 — only with `include_wallet_flags = true`.
     #[serde(default)]
     pub wallet_flags_meta: Option<WalletFlagsMeta>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
+    #[serde(default)]
+    pub upgrade_hint: Option<UpgradeHint>,
 }
 
 // ─── Token locks & vesting (/tokens/{mint}/locks, /tokens/locks, /tokens/unlocks) — v0.26 ───
@@ -5417,6 +5592,15 @@ pub struct CandlesResponse {
     /// true = the whole window is older than the plan floor (empty page, not an error).
     #[serde(default)]
     pub history_outside_plan: Option<bool>,
+    /// `none`: missing buckets are absent, never synthesized.
+    #[serde(default)]
+    pub gap_fill: Option<String>,
+    /// Candles at or after it are still open.
+    #[serde(default)]
+    pub open_bucket_start: Option<String>,
+    /// false = per-candle quality lookup failed (None quality = not checked).
+    #[serde(default)]
+    pub quality_checked: Option<bool>,
 }
 
 // ─── Token flow (/tokens/{mint}/flow) ───────────────────────────────────────
@@ -5461,6 +5645,18 @@ pub struct TokenFlowResponse {
 /// Unset fields are omitted from the query string.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TokenTradesParams {
+    /// `block_time` (default) | `committed` (storage order, resumable with `next_committed_cursor`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
+    /// `order=committed` only: `next_committed_cursor` of the previous page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub committed_cursor: Option<String>,
+    /// `order=committed` only: Unix milliseconds start (default now - 1 h).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub committed_since: Option<i64>,
+    /// `order=committed` only: 60-172800 s (default 86400).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lookback_s: Option<u32>,
     /// 1–500; default 100.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
@@ -5519,6 +5715,26 @@ pub struct TokenTrade {
     pub block_time: i64,
     /// ISO 8601 — `block_time` rendered as a timestamp.
     pub traded_at: String,
+    /// `order=committed` only: insert time.
+    #[serde(default)]
+    pub committed_at: Option<String>,
+    /// `order=committed` only: committed_at - block_time.
+    #[serde(default)]
+    pub late_by_ms: Option<i64>,
+    /// `order=committed` only: late_by_ms > 60000.
+    #[serde(default)]
+    pub late: Option<bool>,
+    #[serde(default)]
+    pub market_price_observed_at: Option<String>,
+    /// `observed` | `not_recorded` | `not_applicable`.
+    #[serde(default)]
+    pub market_price_observed_at_status: Option<String>,
+    /// `mc_tracker`.
+    #[serde(default)]
+    pub market_price_source: Option<String>,
+    /// `last_measured_market_price` = NOT the price at this trade.
+    #[serde(default)]
+    pub market_price_semantics: Option<String>,
 }
 
 /// Echo of the filters a token-trades page was produced with.
@@ -5596,6 +5812,14 @@ pub struct TokenTradesResponse {
     pub has_more: bool,
     pub filters: TokenTradesFilters,
     pub coverage: TokenTradesCoverage,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
+    /// `order=committed` only.
+    #[serde(default)]
+    pub committed: Option<TokenTradesCommitted>,
+    /// `order=committed` only; pass back as `committed_cursor`.
+    #[serde(default)]
+    pub next_committed_cursor: Option<String>,
 }
 
 // ─── Token depth / price impact (/tokens/{mint}/depth, v0.23) ───────────────
@@ -6249,6 +6473,13 @@ pub struct WalletTopToken {
     pub current_mc_usd: Option<f64>,
     pub peak_mc_usd: Option<f64>,
     pub last_traded_at: String,
+    /// `known` | `partial` | `unknown`.
+    #[serde(default)]
+    pub realized_status: Option<String>,
+    #[serde(default)]
+    pub unattributed_sells: Option<u64>,
+    #[serde(default)]
+    pub unknown_realized_cost_basis_sol: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -6391,6 +6622,15 @@ pub struct WalletStatsResponse {
     /// is UNKNOWN, not "no data"; retry later.
     #[serde(default)]
     pub degraded_fields: Option<Vec<String>>,
+    /// `fresh` | `stale` (last complete result, at most 5 min old) | `unavailable`.
+    #[serde(default)]
+    pub stats_status: Option<String>,
+    #[serde(default)]
+    pub stats_computed_at: Option<String>,
+    #[serde(default)]
+    pub pnl_basis_note: Option<String>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -6447,6 +6687,11 @@ pub struct WalletClosedPosition {
     pub result: String,
     pub first_trade: Option<String>,
     pub last_trade: Option<String>,
+    /// `known` | `partial` | `unknown`.
+    #[serde(default)]
+    pub realized_status: Option<String>,
+    #[serde(default)]
+    pub unknown_realized_cost_basis_sol: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -6467,6 +6712,9 @@ pub struct WalletOpenPosition {
     pub unrealized_pct: Option<f64>,
     pub first_buy_at: Option<String>,
     pub buys_in_position: u64,
+    /// `unknown` on `scope=recent` answers that miss older trades.
+    #[serde(default)]
+    pub pre_scope_cost_basis: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -6511,6 +6759,22 @@ pub struct WalletPnlResponse {
     /// e.g. "new_activity" — a stale cache hit was recomputed.
     #[serde(default)]
     pub cache_invalidated: Option<String>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
+    /// `scope=recent` only.
+    #[serde(default)]
+    pub covers_full_window: Option<bool>,
+    /// `scope=recent` only.
+    #[serde(default)]
+    pub trade_cap: Option<u32>,
+    /// `scope=recent` only.
+    #[serde(default)]
+    pub trades_used: Option<u32>,
+    /// `scope=recent` only: `trade_cap` | `time_budget`.
+    #[serde(default)]
+    pub truncated_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -6536,6 +6800,8 @@ pub struct WalletPositionsResponse {
     /// e.g. "new_activity" — a stale cache hit was recomputed.
     #[serde(default)]
     pub cache_invalidated: Option<String>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -6588,6 +6854,17 @@ pub struct WalletTrade {
     pub market_price_usd: Option<f64>,
     pub block_time: i64,
     pub traded_at: String,
+    #[serde(default)]
+    pub market_price_observed_at: Option<String>,
+    /// `observed` | `not_recorded` | `not_applicable`.
+    #[serde(default)]
+    pub market_price_observed_at_status: Option<String>,
+    /// `mc_tracker`.
+    #[serde(default)]
+    pub market_price_source: Option<String>,
+    /// `last_measured_market_price` = NOT the price at this trade.
+    #[serde(default)]
+    pub market_price_semantics: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -8159,6 +8436,29 @@ pub struct TopTrader {
     pub historical_pnl_sol: Option<f64>,
     #[serde(default)]
     pub historical_tokens: Option<u64>,
+    /// `known` | `partial` | `unknown` (unknown, not a loss).
+    #[serde(default)]
+    pub realized_status: Option<String>,
+    #[serde(default)]
+    pub unattributed_sells: Option<u64>,
+    /// Not in realized_pnl_sol or ROI.
+    #[serde(default)]
+    pub unknown_realized_cost_basis_sol: Option<f64>,
+    /// FIFO only; None under average_cost.
+    #[serde(default)]
+    pub unknown_consideration_trades: Option<u64>,
+    /// FIFO only.
+    #[serde(default)]
+    pub unknown_cost_tokens_sold: Option<f64>,
+    /// FIFO only; while > 0 unrealized/total PnL are None.
+    #[serde(default)]
+    pub open_unknown_cost_tokens: Option<f64>,
+    /// `verified` | `inferred` | `unknown`.
+    #[serde(default)]
+    pub cost_basis_evidence: Option<String>,
+    /// `inferred` | `unknown` (never `verified` here).
+    #[serde(default)]
+    pub holding_evidence: Option<String>,
 }
 
 /// `summary` on top traders.
@@ -8186,6 +8486,10 @@ pub struct TopTradersResponse {
     pub summary: TopTradersSummary,
     #[serde(default)]
     pub coverage: Option<TokenTradesCoverage>,
+    #[serde(default)]
+    pub data_contract: Option<DataContract>,
+    #[serde(default)]
+    pub incomplete_reasons: Option<Vec<String>>,
 }
 
 // ── Wallet batch / flags / funding / list score ──────────────────────────────
@@ -9218,6 +9522,24 @@ pub struct TokenBundleShareResponse {
     pub as_of: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
+    /// `same_slot_heuristic` | `same_block_heuristic`.
+    #[serde(default)]
+    pub bundled_pct_basis: Option<String>,
+    /// RATIO in [0, 1]: the strict measure, a proven lower bound.
+    #[serde(default)]
+    pub strict_bundle_pct_of_supply_now: Option<f64>,
+    #[serde(default)]
+    pub strict_bundle: Option<StrictBundle>,
+    /// True only when every cluster in the window was read.
+    #[serde(default)]
+    pub clusters_complete: Option<bool>,
+    #[serde(default)]
+    pub clusters_limit: Option<u32>,
+    #[serde(default)]
+    pub wallet_set: Option<BundleWalletSet>,
+    /// `per_wallet` | `census` | `none`.
+    #[serde(default)]
+    pub balance_method: Option<String>,
 }
 
 /// Query for [`Token::bundles`](crate::api::token::Token::bundles).
@@ -9338,4 +9660,493 @@ pub struct TokenBundlesResponse {
     pub exit_note: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
+}
+
+// ── 2026-12-06 contract sync (#1747) ──
+
+/// `data_contract`: which data state an answer reflects (`source_as_of` = newest
+/// source observation, `ingest_watermark` = how far our writer has committed),
+/// each with an evidence class (`verified` | `inferred` | `unknown`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct DataContract {
+    /// e.g. `sol-token-trades.v1`, `sol-holders.v1`, `sol-wallet-pnl.v1`, `sol-kol-feed.v1`, `sol-token.v1`, `sol-deployer.v1`.
+    #[serde(default)]
+    pub version: Option<String>,
+    #[serde(default)]
+    pub assembled_at: Option<String>,
+    #[serde(default)]
+    pub source_as_of: Option<String>,
+    #[serde(default)]
+    pub source_as_of_evidence: Option<String>,
+    #[serde(default)]
+    pub source_as_of_basis: Option<String>,
+    #[serde(default)]
+    pub source_cursor: Option<DataContractCursor>,
+    #[serde(default)]
+    pub ingest_watermark: Option<DataContractIngestWatermark>,
+    /// `measured` | `stale` | `unmeasured` | `not_applicable`.
+    #[serde(default)]
+    pub ingest_watermark_status: Option<String>,
+    #[serde(default)]
+    pub ingest_watermark_evidence: Option<String>,
+    #[serde(default)]
+    pub ingest_note: Option<String>,
+    /// `{ name, version }`.
+    #[serde(default)]
+    pub method: Option<serde_json::Value>,
+    /// Price source / age / staleness facts behind the answer.
+    #[serde(default)]
+    pub coverage: Option<serde_json::Value>,
+    #[serde(default)]
+    pub evidence: Option<serde_json::Value>,
+}
+
+/// Source position behind [`DataContract::source_cursor`].
+#[derive(Debug, Clone, Deserialize)]
+pub struct DataContractCursor {
+    #[serde(default)]
+    pub position: Option<i64>,
+    /// `slot` | `block`.
+    #[serde(default)]
+    pub unit: Option<String>,
+}
+
+/// Writer checkpoint behind [`DataContract::ingest_watermark`].
+#[derive(Debug, Clone, Deserialize)]
+pub struct DataContractIngestWatermark {
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub collector: Option<String>,
+    #[serde(default)]
+    pub stream: Option<String>,
+    #[serde(default)]
+    pub position: Option<i64>,
+    #[serde(default)]
+    pub position_unit: Option<String>,
+    #[serde(default)]
+    pub position_time: Option<String>,
+    #[serde(default)]
+    pub recorded_at: Option<String>,
+    #[serde(default)]
+    pub recorded_age_seconds: Option<i64>,
+    #[serde(default)]
+    pub semantics: Option<String>,
+    #[serde(default)]
+    pub fresh_within_seconds: Option<i64>,
+    #[serde(default)]
+    pub writer_state: Option<serde_json::Value>,
+}
+
+/// `flow_24h` on `GET /token/{mint}?include=flow_24h` (ULTRA+): 24 h organic
+/// buy/sell split from the 1-minute candle tape.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TokenFlow24h {
+    /// `ok` | `no_candles` | `incomplete` | `unavailable`.
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub window_from: Option<String>,
+    #[serde(default)]
+    pub window_to: Option<String>,
+    #[serde(default)]
+    pub buy_volume_usd: Option<f64>,
+    #[serde(default)]
+    pub sell_volume_usd: Option<f64>,
+    #[serde(default)]
+    pub net_flow_usd: Option<f64>,
+    /// MEV volume, separate and not side-split.
+    #[serde(default)]
+    pub mev_volume_usd: Option<f64>,
+    #[serde(default)]
+    pub buys: Option<u64>,
+    #[serde(default)]
+    pub sells: Option<u64>,
+    #[serde(default)]
+    pub candle_hours: Option<u32>,
+}
+
+/// `upgrade_hint`: present only when your tier withheld rows the next tier would disclose.
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpgradeHint {
+    #[serde(default)]
+    pub feature: Option<String>,
+    /// `ULTRA` | `BUSINESS`.
+    #[serde(default)]
+    pub tier: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub checkout: Option<String>,
+}
+
+/// `strict_bundle` on `GET /tokens/{mint}/bundle-share`: how the strict,
+/// proven-lower-bound measure was computed.
+#[derive(Debug, Clone, Deserialize)]
+pub struct StrictBundle {
+    #[serde(default)]
+    pub definition: Option<String>,
+    /// `proven_lower_bound`.
+    #[serde(default)]
+    pub basis: Option<String>,
+    #[serde(default)]
+    pub funding_evidence_since: Option<String>,
+    /// `ok` | `unavailable` | `timeout` | `error` | `not_supported`.
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub complete: Option<bool>,
+    #[serde(default)]
+    pub incomplete_reason: Option<String>,
+    #[serde(default)]
+    pub wallets: Option<serde_json::Value>,
+    #[serde(default)]
+    pub evidence: Option<serde_json::Value>,
+    #[serde(default)]
+    pub funding_context: Option<serde_json::Value>,
+    /// Raw token units as a decimal string.
+    #[serde(default)]
+    pub tokens_held_raw: Option<String>,
+    /// RATIO in [0, 1].
+    #[serde(default)]
+    pub held_pct_of_supply: Option<f64>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// `wallet_set` on `GET /tokens/{mint}/bundle-share`: where the bundle wallet set came from.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BundleWalletSet {
+    /// `token_bundle_wallet_set` | `token_bundle_clusters`.
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub wallet_cap: Option<u32>,
+    /// `clusters_truncated` | `cluster_wallets_truncated` | `wallet_set_truncated`.
+    #[serde(default)]
+    pub incomplete_reason: Option<String>,
+    #[serde(default)]
+    pub active_slots: Option<u32>,
+}
+
+/// `committed` on `GET /tokens/{mint}/trades?order=committed`: the bounds of this page.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TokenTradesCommitted {
+    #[serde(default)]
+    pub horizon_at: Option<String>,
+    #[serde(default)]
+    pub horizon_lag_ms: Option<i64>,
+    /// `settle` | `open_writer` | `coverage_unknown`.
+    #[serde(default)]
+    pub horizon_reason: Option<String>,
+    #[serde(default)]
+    pub horizon_detail: Option<String>,
+    /// `ok` | `stalled` | `horizon_unavailable`.
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub settle_s: Option<i64>,
+    #[serde(default)]
+    pub lookback_s: Option<i64>,
+    #[serde(default)]
+    pub max_catchup_s: Option<i64>,
+    #[serde(default)]
+    pub block_time_from: Option<i64>,
+    #[serde(default)]
+    pub late_threshold_ms: Option<i64>,
+    #[serde(default)]
+    pub dedupe_key: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Server-side push result of an inbox signal (WS write or webhook 2xx), never
+/// proof that your client received it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SignalInboxDelivery {
+    #[serde(default)]
+    pub pushed: Option<bool>,
+    /// `ws_not_connected` | `ws_not_subscribed` | `ws_replay_dropped` | `ws_failed` | `webhook_no_secret` | `webhook_failed`.
+    #[serde(default)]
+    pub push_error: Option<String>,
+}
+
+/// One signal in the inbox. Deduplicate on `delivery_id` (delivery is at least once).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SignalInboxItem {
+    /// `<product>:<id>`; the same key as on the WS frame and the webhook.
+    pub delivery_id: String,
+    /// Numeric signal row id, as on the WS frame.
+    #[serde(default)]
+    pub signal_id: Option<i64>,
+    /// `coordination` | `copytrade` | `rhc_coordination` | `rhc_copytrade`.
+    #[serde(default)]
+    pub product: Option<String>,
+    /// UTC, microsecond precision.
+    #[serde(default)]
+    pub fired_at: Option<String>,
+    /// Coordination products: the rule id.
+    #[serde(default)]
+    pub rule_id: Option<String>,
+    /// Copy-trade products: the subscription id.
+    #[serde(default)]
+    pub subscription_id: Option<String>,
+    #[serde(default)]
+    pub delivery: Option<SignalInboxDelivery>,
+    /// The signal row's own fields (same as the WS frame / webhook payload).
+    #[serde(default)]
+    pub data: Option<serde_json::Value>,
+}
+
+/// `GET /signals/inbox` (PRO+): your rule signals in one ordered, resumable feed.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SignalInboxResponse {
+    #[serde(default)]
+    pub products: Vec<String>,
+    #[serde(default)]
+    pub scope: Option<String>,
+    #[serde(default)]
+    pub signals: Vec<SignalInboxItem>,
+    #[serde(default)]
+    pub next_cursor: Option<String>,
+    /// Exact: true only when another row exists after this page.
+    #[serde(default)]
+    pub has_more: Option<bool>,
+    #[serde(default)]
+    pub acked_cursor: Option<String>,
+    /// Per product (coordination 30, copytrade 7, rhc_coordination 30, rhc_copytrade 7 days).
+    #[serde(default)]
+    pub retention_days: Option<HashMap<String, Option<i64>>>,
+    #[serde(default)]
+    pub retained_from: Option<String>,
+    /// The window starts before what a selected product still keeps.
+    #[serde(default)]
+    pub start_before_retention: Option<bool>,
+}
+
+/// Query for [`Signals::inbox`](crate::api::signals::Signals::inbox). Unset fields are omitted.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct SignalInboxParams {
+    /// Comma list of `coordination`, `copytrade`, `rhc_coordination`, `rhc_copytrade` (default all four). The ack scope is this set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub products: Option<String>,
+    /// `next_cursor` of a previous page (bound to its product set), or `acked` to resume from your acknowledged position.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// ISO 8601 start without a cursor (default 7 days ago). Not combinable with `cursor`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    /// 1-500 (default 100).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
+/// Body for [`Signals::ack_inbox`](crate::api::signals::Signals::ack_inbox).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct SignalInboxAckRequest {
+    /// A `next_cursor` from `GET /signals/inbox`.
+    pub cursor: String,
+    /// Optional; the scope is the cursor's own product set, a different set is refused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub products: Option<Vec<String>>,
+}
+
+/// `POST /signals/inbox/ack` (PRO+). Monotonic: an older or equal cursor
+/// changes nothing (`advanced: false`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SignalInboxAckResponse {
+    #[serde(default)]
+    pub scope: Option<String>,
+    #[serde(default)]
+    pub advanced: Option<bool>,
+    /// Signals newly covered by this call.
+    #[serde(default)]
+    pub acked_now: Option<u64>,
+    #[serde(default)]
+    pub acked_cursor: Option<String>,
+}
+
+/// Every stored trade of the token in one insider-flow window.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowMarket {
+    #[serde(default)]
+    pub buy_trades: Option<u64>,
+    #[serde(default)]
+    pub sell_trades: Option<u64>,
+    #[serde(default)]
+    pub buy_sol: Option<f64>,
+    #[serde(default)]
+    pub sell_sol: Option<f64>,
+    #[serde(default)]
+    pub unpriced_trades: Option<u64>,
+}
+
+/// One cohort (or the deduplicated `insiders` union) inside one window.
+/// Null amounts are unproven, never 0 (see `null_reasons`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowCohortFlow {
+    #[serde(default)]
+    pub wallets_trading: Option<u64>,
+    #[serde(default)]
+    pub wallets_selling: Option<u64>,
+    #[serde(default)]
+    pub buy_trades: Option<u64>,
+    #[serde(default)]
+    pub sell_trades: Option<u64>,
+    /// Proven SOL spent on buys (unpriced trades excluded).
+    #[serde(default)]
+    pub buy_sol: Option<f64>,
+    /// Proven SOL received from sells.
+    #[serde(default)]
+    pub sell_sol: Option<f64>,
+    /// Tokens sold (UI units).
+    #[serde(default)]
+    pub sell_tokens: Option<f64>,
+    #[serde(default)]
+    pub unpriced_trades: Option<u64>,
+    /// `complete` | `partial`.
+    #[serde(default)]
+    pub amounts: Option<String>,
+    /// sell_sol - buy_sol; positive = net selling.
+    #[serde(default)]
+    pub net_sell_sol: Option<f64>,
+    #[serde(default)]
+    pub net_sell_usd: Option<f64>,
+    /// PERCENT of every proven buy in the window.
+    #[serde(default)]
+    pub net_sell_pct_of_buy_volume: Option<f64>,
+    /// PERCENT of the token's liquidity_usd.
+    #[serde(default)]
+    pub net_sell_pct_of_liquidity: Option<f64>,
+    #[serde(default)]
+    pub null_reasons: Option<HashMap<String, String>>,
+}
+
+/// Per-cohort flows; a wallet can sit in several cohorts.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowByCohort {
+    #[serde(default)]
+    pub creator: Option<InsiderFlowCohortFlow>,
+    #[serde(default)]
+    pub early_buyers: Option<InsiderFlowCohortFlow>,
+    #[serde(default)]
+    pub bundlers: Option<InsiderFlowCohortFlow>,
+    #[serde(default)]
+    pub kols: Option<InsiderFlowCohortFlow>,
+}
+
+/// One insider-flow window (`5m` or `15m`), ending at `as_of`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowWindow {
+    #[serde(default)]
+    pub from: Option<String>,
+    #[serde(default)]
+    pub to: Option<String>,
+    #[serde(default)]
+    pub seconds: Option<u32>,
+    /// `ok` | `no_trades` | `gap_overlap` | `gap_unverified` | `not_captured` | `capture_unverified`.
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub market: Option<InsiderFlowMarket>,
+    /// Each wallet counted once.
+    #[serde(default)]
+    pub insiders: Option<InsiderFlowCohortFlow>,
+    #[serde(default)]
+    pub by_cohort: Option<InsiderFlowByCohort>,
+}
+
+/// Liquidity reference for the insider-flow ratios.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowLiquidity {
+    #[serde(default)]
+    pub liquidity_usd: Option<f64>,
+    #[serde(default)]
+    pub updated_at: Option<String>,
+    /// `ok` | `unknown` | `stale` | `no_primary_pool`.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// SOL/USD reference for the insider-flow USD figures.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InsiderFlowSolUsd {
+    #[serde(default)]
+    pub price: Option<f64>,
+    #[serde(default)]
+    pub source: Option<String>,
+    /// `ok` | `unavailable`.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// `GET /tokens/{mint}/insider-flow` (PRO+, cached 15 s): net SOL selling by
+/// the creator, early buyers, bundlers and KOLs over 5 and 15 minutes.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TokenInsiderFlowResponse {
+    pub mint: String,
+    #[serde(default)]
+    pub as_of: Option<String>,
+    #[serde(default)]
+    pub rule_version: Option<String>,
+    /// `ingest_clock`.
+    #[serde(default)]
+    pub time_basis: Option<String>,
+    /// Keys `5m` and `15m`.
+    #[serde(default)]
+    pub windows: HashMap<String, InsiderFlowWindow>,
+    /// Per cohort status: creator (`known` | `platform_signer` | `not_recorded`), early_buyers, bundlers, kols.
+    #[serde(default)]
+    pub cohorts: Option<serde_json::Value>,
+    /// Per window `{ status, overlapping }` plus `capture`.
+    #[serde(default)]
+    pub completeness: Option<serde_json::Value>,
+    #[serde(default)]
+    pub liquidity: Option<InsiderFlowLiquidity>,
+    #[serde(default)]
+    pub sol_usd: Option<InsiderFlowSolUsd>,
+    #[serde(default)]
+    pub coverage: Option<TokenTradesCoverage>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Query for [`Wallet::pnl_with`](crate::api::wallet::Wallet::pnl_with).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct WalletPnlParams {
+    /// `full` (default, whole 90-day window) | `recent` (most recent trades within the 3-second budget, at most 10,000).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope: Option<String>,
+}
+
+/// One early-buyer token on `GET /alpha/{wallet}`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct AlphaWalletToken {
+    pub token_mint: String,
+    #[serde(default)]
+    pub rank: Option<u32>,
+    /// `None` = unknown (see `first_buy_sol_status`), never 0.
+    #[serde(default)]
+    pub first_buy_sol: Option<f64>,
+    /// `measured` | `unknown_consideration`.
+    #[serde(default)]
+    pub first_buy_sol_status: Option<String>,
+    #[serde(default)]
+    pub first_buy_at: Option<String>,
+    #[serde(default)]
+    pub total_sol_bought: Option<f64>,
+    #[serde(default)]
+    pub total_sol_sold: Option<f64>,
+    /// `None` = realization unknown (an unattributed sell), never 0.
+    #[serde(default)]
+    pub realized_pnl_sol: Option<f64>,
+    #[serde(default)]
+    pub buy_count: Option<u32>,
+    #[serde(default)]
+    pub sell_count: Option<u32>,
+    /// `win` | `loss` | `open` | `unknown`.
+    #[serde(default)]
+    pub result: Option<String>,
 }

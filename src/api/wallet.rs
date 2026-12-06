@@ -40,6 +40,16 @@ impl Wallet {
             .await
     }
 
+    /// v0.35 — [`Wallet::pnl`] with query params. `scope: Some("recent")` =
+    /// PnL over the most recent trades within the 3-second budget (at most
+    /// 10,000, never refused for size), labelled with `trades_used`,
+    /// `covers_full_window` and `truncated_by`.
+    pub async fn pnl_with(&self, address: &str, params: &WalletPnlParams) -> Result<WalletPnlResponse> {
+        self.core
+            .get(&format!("/wallet/{}/pnl", address), params)
+            .await
+    }
+
     /// Open positions only — lighter slice of `pnl()` for UIs that don't need
     /// the full summary or curve. Shares the `wallet_analyses` cache:
     /// calling this right after `pnl()` is an immediate cache hit.

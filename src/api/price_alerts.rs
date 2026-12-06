@@ -4,7 +4,7 @@ use crate::client::HttpCore;
 use crate::error::Result;
 use crate::types::*;
 
-/// Price-drop / recovery alert rules CRUD (v1.9) — PRO 5 rules, ULTRA 20 rules.
+/// Price-drop / recovery alert rules CRUD (v1.9) — PRO 5, ULTRA 50, BUSINESS 150 active alerts per chain.
 ///
 /// Alerts fire when a token's market cap drops below the configured threshold
 /// (and optionally again on recovery). Delivered via WebSocket channel

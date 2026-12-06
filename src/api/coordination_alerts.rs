@@ -4,7 +4,7 @@ use crate::client::HttpCore;
 use crate::error::Result;
 use crate::types::*;
 
-/// Coordination alert rules CRUD (v1.1) — PRO 5 rules, ULTRA 20 rules.
+/// Coordination alert rules CRUD (v1.1) — PRO 5, ULTRA 20, BUSINESS 100 rules.
 ///
 /// Alerts fire the moment a new KOL coordination cluster forms.
 /// Delivered via WebSocket channel `kol:coordination` and/or HMAC-signed webhook.
