@@ -446,3 +446,29 @@ fn token_lock_sablier_holder_and_smithii_untracked_withdrawals() {
     assert_eq!(m.withdrawn_tracked, Some(false));
     assert!(m.withdrawn_raw.is_none() && m.claimable_raw.is_none());
 }
+
+#[test]
+fn copytrade_delivery_7d_and_holders_excluded_reason() {
+    // Server 2026-12-06: delivery_7d on every copy-trade rule; null = unknown, not zero.
+    let r: CopytradeSubscription = de(json!({
+        "id": 9, "source_wallets": ["W1"],
+        "delivery_7d": { "window_days": 7, "signals": 12, "delivered": 9,
+            "not_delivered_ws_not_connected": 2, "not_delivered_ws_not_subscribed": 1,
+            "not_delivered_other": 0, "last_signal_at": "2026-12-06T10:00:00Z", "last_delivered_at": null }
+    }));
+    let d = r.delivery_7d.expect("delivery_7d present");
+    assert_eq!(d.window_days, Some(7));
+    assert_eq!(d.signals, Some(12));
+    assert_eq!(d.not_delivered_ws_not_connected, Some(2));
+    assert!(d.last_delivered_at.is_none());
+    let unknown: CopytradeSubscription = de(json!({ "id": 10, "source_wallets": ["W2"], "delivery_7d": null }));
+    assert!(unknown.delivery_7d.is_none());
+
+    // source=index holders answer: excluded is empty and says why.
+    let h: TokenHoldersResponse = de(json!({
+        "mint": "M", "slot": 1, "as_of": "t", "holders": [], "count": 0, "disclosed": 10,
+        "excluded": [], "excluded_reason": "index_does_not_publish_excluded_owners",
+        "concentration": {}, "source": { "method": "index", "note": "n" }
+    }));
+    assert_eq!(h.excluded_reason.as_deref(), Some("index_does_not_publish_excluded_owners"));
+}
