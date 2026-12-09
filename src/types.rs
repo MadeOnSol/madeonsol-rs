@@ -10565,3 +10565,91 @@ pub struct PositionStatusEvent {
     #[serde(default)]
     pub gap_note: Option<String>,
 }
+
+// ── Sell quote (NOT RELEASED: server flag SELL_QUOTE_API off -> HTTP 404 sell_quote_not_released) ──
+
+/// Query for [`Token::sell_quote`](crate::api::token::Token::sell_quote).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct SellQuoteParams {
+    /// Token amount to sell in RAW units (positive integer string, at most u64).
+    /// No decimals, sign or exponent.
+    pub amount: String,
+}
+
+/// One venue's exact answer or closed refusal. Every amount is `None` when
+/// refused (never 0 for unknown).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SellQuoteVenue {
+    pub venue_model: String,
+    pub pool: String,
+    /// `"ok"` or `"refused"`.
+    pub status: String,
+    /// `None` when ok; one closed reason when refused (OpenAPI enum).
+    #[serde(default)]
+    pub reason: Option<String>,
+    #[serde(default)]
+    pub reason_detail: Option<String>,
+    pub retryable: bool,
+    /// Mint of the token the seller receives.
+    #[serde(default)]
+    pub quote_mint: Option<String>,
+    #[serde(default)]
+    pub quote_decimals: Option<u32>,
+    /// NET amount the seller receives after every venue fee, exact integer
+    /// string, raw quote units.
+    #[serde(default)]
+    pub amount_out_raw: Option<String>,
+    #[serde(default)]
+    pub gross_out_raw: Option<String>,
+    /// Per-component fees in raw units of the side they are charged on.
+    #[serde(default)]
+    pub fees: Option<HashMap<String, String>>,
+    /// ESTIMATE from a price; never feeds `amount_out_raw`.
+    #[serde(default)]
+    pub amount_out_sol_estimate: Option<f64>,
+    /// ESTIMATE from a price; never feeds `amount_out_raw`.
+    #[serde(default)]
+    pub amount_out_usd_estimate: Option<f64>,
+    /// `ok` | `native_price_unavailable` | `usd_price_unavailable` | `not_applicable`.
+    #[serde(default)]
+    pub estimate_status: Option<String>,
+    /// Confirmed slot S the venue state was read at.
+    #[serde(default)]
+    pub as_of_slot: Option<u64>,
+    #[serde(default)]
+    pub head_slot: Option<u64>,
+    #[serde(default)]
+    pub slots_behind_head: Option<u64>,
+    #[serde(default)]
+    pub age_ms: Option<u64>,
+    /// Always `"snapshot_not_guaranteed"`.
+    pub price_semantics: String,
+}
+
+/// `GET /tokens/{mint}/sell-quote` response (contract `sell-quote.v1`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SellQuoteResponse {
+    /// `"sell-quote.v1"`.
+    pub contract: String,
+    /// `"solana"`.
+    pub chain: String,
+    pub mint: String,
+    /// `"ok"` when at least one venue returned a quote, else `"refused"`.
+    pub status: String,
+    #[serde(default)]
+    pub reason: Option<String>,
+    #[serde(default)]
+    pub reason_detail: Option<String>,
+    pub retryable: bool,
+    pub amount_in_raw: String,
+    #[serde(default)]
+    pub token_decimals: Option<u32>,
+    /// Always `"snapshot_not_guaranteed"`.
+    pub price_semantics: String,
+    /// Quote mint -> pool with the highest `amount_out_raw` among ok venues.
+    /// Different quote tokens are never ranked against each other.
+    #[serde(default)]
+    pub best_pool_by_quote: HashMap<String, String>,
+    #[serde(default)]
+    pub quotes: Vec<SellQuoteVenue>,
+}
