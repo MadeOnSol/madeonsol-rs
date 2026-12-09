@@ -503,4 +503,33 @@ impl Token {
             .get(&format!("/tokens/{}/top-traders", mint), params)
             .await
     }
+
+    /// v0.37 — Exact sell quote per venue (`GET /tokens/{mint}/sell-quote?amount=<raw>`):
+    /// what a seller of `amount` raw units receives on each known venue, NET of
+    /// every venue fee, in the quote mint's raw units (`quote_mint`,
+    /// `quote_decimals`), read from ONE confirmed snapshot at `as_of_slot`
+    /// (at most 2 slots behind head, at most 2 s old).
+    ///
+    /// **NOT RELEASED: server flag `SELL_QUOTE_API` off -> HTTP 404
+    /// `sell_quote_not_released`** (arrives as [`Error::Api`](crate::Error::Api)
+    /// with `status == 404`). Tier PRO+ (provisional).
+    ///
+    /// A quote is a SNAPSHOT (`price_semantics: "snapshot_not_guaranteed"`):
+    /// later state can differ and execution is not guaranteed. A number is
+    /// served only when the venue's engine proved it for this exact amount;
+    /// otherwise the venue is `status: "refused"` with one closed `reason` and
+    /// every amount `None` (never 0 for unknown). The SOL and USD values
+    /// are estimates from a price and never change `amount_out_raw`. Up to 5
+    /// venues per request; `best_pool_by_quote` ranks only within one quote
+    /// token. Any query parameter other than `amount` is a 400
+    /// `unsupported_parameter`.
+    pub async fn sell_quote(
+        &self,
+        mint: &str,
+        params: &SellQuoteParams,
+    ) -> Result<SellQuoteResponse> {
+        self.core
+            .get(&format!("/tokens/{}/sell-quote", mint), params)
+            .await
+    }
 }
