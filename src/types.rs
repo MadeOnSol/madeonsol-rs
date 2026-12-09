@@ -10150,3 +10150,378 @@ pub struct AlphaWalletToken {
     #[serde(default)]
     pub result: Option<String>,
 }
+
+// ─── Position watch: WS `position:warnings` (PRO+, both chains, live since 2026-12-09) ───
+
+/// WebSocket channel name of the position watch: put it in the `channels` of a
+/// subscribe frame together with [`PositionWarningsFilters`] as `filters`.
+pub const POSITION_WARNINGS_CHANNEL: &str = "position:warnings";
+/// Event name of a warning frame on [`POSITION_WARNINGS_CHANNEL`]; its `data`
+/// deserializes into [`PositionWarningEvent`].
+pub const POSITION_WARNING_EVENT: &str = "position:warning";
+/// Event name of the status frame sent after each subscribe on
+/// [`POSITION_WARNINGS_CHANNEL`]; its `data` deserializes into
+/// [`PositionStatusEvent`].
+pub const POSITION_STATUS_EVENT: &str = "position:status";
+
+/// Warning kinds on `position:warnings`.
+///
+/// Emitted today: `bundle_exit`, `kol_sell`, `unlock_available`.
+/// `liquidity_removed` and `dev_sell` are typed ahead of activation and are
+/// NOT YET EMITTED (built, server flags off; ULTRA+ when they ship). More kinds
+/// can be added: an unknown kind deserializes as [`PositionWarningType::Other`]
+/// instead of failing.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum PositionWarningType {
+    BundleExit,
+    KolSell,
+    UnlockAvailable,
+    /// NOT YET EMITTED (server flag off). ULTRA+ when activated.
+    LiquidityRemoved,
+    /// NOT YET EMITTED (server flag off). ULTRA+ when activated.
+    DevSell,
+    /// A kind this crate version does not know yet.
+    #[serde(other)]
+    Other,
+}
+
+/// Severity of a [`PositionWarningEvent`].
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum PositionWarningSeverity {
+    High,
+    Medium,
+    Low,
+    #[serde(other)]
+    Other,
+}
+
+/// Chain of a warning or status source: `solana` or `robinhood`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum PositionWarningChain {
+    Solana,
+    Robinhood,
+    #[serde(other)]
+    Other,
+}
+
+/// Subscribe filters for `position:warnings`: at least one list is REQUIRED.
+/// Both count toward ONE union per connection (PRO 25 / ULTRA 100 / BUSINESS
+/// 250 tokens). Unset fields are omitted.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PositionWarningsFilters {
+    /// Solana mints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mints: Option<Vec<String>>,
+    /// Robinhood Chain token addresses (lowercased by the server).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub addresses: Option<Vec<String>>,
+}
+
+/// Where a warning came from: the source channel, event and frame id.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PositionWarningSource {
+    pub channel: String,
+    pub event: String,
+    pub id: String,
+}
+
+/// `bundle_exit`: the token's bundle cluster sold 25 / 50 / 90 / 100 % of its
+/// cluster buy. Severity high at 90 % or more, medium at 50 %, else low.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningBundleExitDetail {
+    #[serde(default)]
+    pub cluster_id: Option<i64>,
+    #[serde(default)]
+    pub threshold_pct: Option<f64>,
+    /// A FRACTION 0..1 (not a percentage).
+    #[serde(default)]
+    pub sold_fraction: Option<f64>,
+    #[serde(default)]
+    pub wallet_count: Option<i64>,
+}
+
+/// `kol_sell` (Solana): a tracked KOL sold the token. Severity medium.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningKolSellSolanaDetail {
+    #[serde(default)]
+    pub wallet: Option<String>,
+    #[serde(default)]
+    pub kol_name: Option<String>,
+    #[serde(default)]
+    pub sol_amount: Option<f64>,
+    #[serde(default)]
+    pub tx_signature: Option<String>,
+}
+
+/// `kol_sell` (Robinhood Chain): a tracked KOL sold the token. Severity medium.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningKolSellRhcDetail {
+    #[serde(default)]
+    pub wallet: Option<String>,
+    #[serde(default)]
+    pub eth_amount: Option<f64>,
+    #[serde(default)]
+    pub tx_hash: Option<String>,
+    #[serde(default)]
+    pub log_index: Option<i64>,
+}
+
+/// `unlock_available` (Solana): a lock / vesting tranche became claimable per
+/// its schedule (NOT claimed). Severity medium.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningUnlockSolanaDetail {
+    #[serde(default)]
+    pub lock_account: Option<String>,
+    #[serde(default)]
+    pub program: Option<String>,
+    #[serde(default)]
+    pub unlock_at: Option<String>,
+    /// Base units, decimal string.
+    #[serde(default)]
+    pub amount_raw: Option<String>,
+    #[serde(default)]
+    pub locked_amount_raw: Option<String>,
+    #[serde(default)]
+    pub decimals: Option<i64>,
+}
+
+/// `unlock_available` (Robinhood Chain): claimable per the schedule, NOT
+/// claimed. Severity medium.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningUnlockRhcDetail {
+    #[serde(default)]
+    pub lock_id: Option<String>,
+    #[serde(default)]
+    pub family: Option<String>,
+    #[serde(default)]
+    pub unlock_at: Option<String>,
+    /// Base units, decimal string.
+    #[serde(default)]
+    pub amount_raw: Option<String>,
+    #[serde(default)]
+    pub subject: Option<String>,
+}
+
+/// Basis of [`PositionWarningLiquidityRemovedDetail::share_removed`].
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum LiquidityShareBasis {
+    Reserves,
+    ActiveLiquidity,
+    #[serde(other)]
+    Other,
+}
+
+/// Where a Solana concentrated-pool active-liquidity share was read.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum LiquidityShareSource {
+    PoolEvent,
+    PostTxPoolState,
+    #[serde(other)]
+    Other,
+}
+
+/// `liquidity_removed`: NOT YET EMITTED (server flag off). A material removal
+/// (at least 25 % of the pool's reserves or ACTIVE liquidity) from a proven
+/// pool. Severity high at 75 % or more, medium at 50 %, else low. The field
+/// set differs per chain; every field may be absent or null.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningLiquidityRemovedDetail {
+    #[serde(default)]
+    pub dex: Option<String>,
+    #[serde(default)]
+    pub pool: Option<String>,
+    #[serde(default)]
+    pub provider: Option<String>,
+    /// Share of the pool removed, 0..1.
+    #[serde(default)]
+    pub share_removed: Option<f64>,
+    #[serde(default)]
+    pub share_basis: Option<LiquidityShareBasis>,
+    // Robinhood Chain
+    #[serde(default)]
+    pub liquidity_delta: Option<String>,
+    #[serde(default)]
+    pub block_number: Option<i64>,
+    #[serde(default)]
+    pub tx_hash: Option<String>,
+    #[serde(default)]
+    pub log_index: Option<i64>,
+    // Solana
+    #[serde(default)]
+    pub token_amount_raw: Option<String>,
+    #[serde(default)]
+    pub token_share_removed: Option<f64>,
+    #[serde(default)]
+    pub quote_mint: Option<String>,
+    #[serde(default)]
+    pub quote_amount_raw: Option<String>,
+    #[serde(default)]
+    pub instruction: Option<String>,
+    #[serde(default)]
+    pub signature: Option<String>,
+    #[serde(default)]
+    pub slot: Option<i64>,
+    // Solana concentrated pools (share_basis "active_liquidity")
+    #[serde(default)]
+    pub share_source: Option<LiquidityShareSource>,
+    #[serde(default)]
+    pub tick_current: Option<i64>,
+    #[serde(default)]
+    pub active_liquidity_removed_raw: Option<String>,
+    #[serde(default)]
+    pub active_liquidity_before_raw: Option<String>,
+}
+
+/// `dev_sell`: NOT YET EMITTED (server flag off). The token's proven developer
+/// wallet sold it. Severity high at 5 % of supply or more, medium at 1 %, else
+/// low; medium when the supply share is unknown. Robinhood Chain: decimals, ui
+/// amount and supply share are null.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningDevSellDetail {
+    #[serde(default)]
+    pub deployer_wallet: Option<String>,
+    #[serde(default)]
+    pub signature: Option<String>,
+    #[serde(default)]
+    pub slot: Option<i64>,
+    /// Base units, decimal string.
+    #[serde(default)]
+    pub token_amount_raw: Option<String>,
+    #[serde(default)]
+    pub token_decimals: Option<i64>,
+    #[serde(default)]
+    pub token_amount: Option<f64>,
+    #[serde(default)]
+    pub quote_amount: Option<f64>,
+    #[serde(default)]
+    pub quote_mint: Option<String>,
+    #[serde(default)]
+    pub venue: Option<String>,
+    /// Percent units (5 = 5 %); `None` = unknown.
+    #[serde(default)]
+    pub supply_pct: Option<f64>,
+}
+
+/// The `detail` of a [`PositionWarningEvent`], typed by its `type` and `chain`
+/// (see [`PositionWarningEvent::typed_detail`]). An unknown kind, chain or a
+/// detail that does not match its kind is kept as raw JSON in
+/// [`PositionWarningDetail::Unknown`], never an error.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PositionWarningDetail {
+    BundleExit(PositionWarningBundleExitDetail),
+    KolSellSolana(PositionWarningKolSellSolanaDetail),
+    KolSellRhc(PositionWarningKolSellRhcDetail),
+    UnlockSolana(PositionWarningUnlockSolanaDetail),
+    UnlockRhc(PositionWarningUnlockRhcDetail),
+    /// NOT YET EMITTED (server flag off).
+    LiquidityRemoved(PositionWarningLiquidityRemovedDetail),
+    /// NOT YET EMITTED (server flag off).
+    DevSell(PositionWarningDevSellDetail),
+    Unknown(serde_json::Value),
+}
+
+/// `data` of a `position:warning` frame on `position:warnings` (PRO+, both
+/// chains). Live only: warnings missed during a disconnect are not replayed.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PositionWarningEvent {
+    /// Stable `pw1:<source event type>:<source frame id>`, the same on a
+    /// recovered source event. Dedupe on it.
+    pub id: String,
+    #[serde(rename = "type")]
+    pub r#type: PositionWarningType,
+    pub chain: PositionWarningChain,
+    /// Solana mint, or lowercased Robinhood Chain address.
+    pub token: String,
+    pub severity: PositionWarningSeverity,
+    #[serde(default)]
+    pub observed_at: Option<String>,
+    pub source: PositionWarningSource,
+    /// Per-kind detail as raw JSON; [`typed_detail`](Self::typed_detail)
+    /// returns it typed.
+    #[serde(default)]
+    pub detail: serde_json::Value,
+}
+
+impl PositionWarningEvent {
+    /// The `detail` typed by `type` and `chain`. Falls back to
+    /// [`PositionWarningDetail::Unknown`] for an unknown kind or chain, or a
+    /// detail that does not deserialize, so new server kinds never fail here.
+    pub fn typed_detail(&self) -> PositionWarningDetail {
+        fn parse<T: serde::de::DeserializeOwned>(
+            v: &serde_json::Value,
+            wrap: fn(T) -> PositionWarningDetail,
+        ) -> PositionWarningDetail {
+            match serde_json::from_value::<T>(v.clone()) {
+                Ok(d) => wrap(d),
+                Err(_) => PositionWarningDetail::Unknown(v.clone()),
+            }
+        }
+        let d = &self.detail;
+        match (self.r#type, self.chain) {
+            (PositionWarningType::BundleExit, _) => parse(d, PositionWarningDetail::BundleExit),
+            (PositionWarningType::KolSell, PositionWarningChain::Solana) => {
+                parse(d, PositionWarningDetail::KolSellSolana)
+            }
+            (PositionWarningType::KolSell, PositionWarningChain::Robinhood) => {
+                parse(d, PositionWarningDetail::KolSellRhc)
+            }
+            (PositionWarningType::UnlockAvailable, PositionWarningChain::Solana) => {
+                parse(d, PositionWarningDetail::UnlockSolana)
+            }
+            (PositionWarningType::UnlockAvailable, PositionWarningChain::Robinhood) => {
+                parse(d, PositionWarningDetail::UnlockRhc)
+            }
+            (PositionWarningType::LiquidityRemoved, _) => {
+                parse(d, PositionWarningDetail::LiquidityRemoved)
+            }
+            (PositionWarningType::DevSell, _) => parse(d, PositionWarningDetail::DevSell),
+            _ => PositionWarningDetail::Unknown(d.clone()),
+        }
+    }
+}
+
+/// How many tokens a `position:warnings` connection watches, per chain.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PositionWatching {
+    #[serde(default)]
+    pub mints: i64,
+    #[serde(default)]
+    pub addresses: i64,
+}
+
+/// One warning source in a [`PositionStatusEvent`].
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PositionStatusSource {
+    pub event: String,
+    #[serde(rename = "type")]
+    pub r#type: PositionWarningType,
+    pub chain: PositionWarningChain,
+    pub source_channel: String,
+    /// `false` = your tier does not receive this source.
+    pub delivered: bool,
+    #[serde(default)]
+    pub last_source_event_at: Option<String>,
+    /// `"not_in_v1"` today (no warning replay).
+    pub replay: String,
+    #[serde(default)]
+    pub durable_history: Option<String>,
+}
+
+/// `data` of the `position:status` frame sent after each subscribe on
+/// `position:warnings`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PositionStatusEvent {
+    pub version: i64,
+    #[serde(default)]
+    pub watching: PositionWatching,
+    pub cap_per_connection: i64,
+    #[serde(default)]
+    pub sources: Vec<PositionStatusSource>,
+    #[serde(default)]
+    pub gap_note: Option<String>,
+}
