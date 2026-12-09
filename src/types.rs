@@ -10566,7 +10566,7 @@ pub struct PositionStatusEvent {
     pub gap_note: Option<String>,
 }
 
-// ── Sell quote (NOT RELEASED: server flag SELL_QUOTE_API off -> HTTP 404 sell_quote_not_released) ──
+// ── Sell quote (contract sell-quote.v1, live since 2026-12-09) ──
 
 /// Query for [`Token::sell_quote`](crate::api::token::Token::sell_quote).
 #[derive(Debug, Clone, Default, Serialize)]
