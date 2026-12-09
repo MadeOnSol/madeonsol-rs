@@ -510,9 +510,7 @@ impl Token {
     /// `quote_decimals`), read from ONE confirmed snapshot at `as_of_slot`
     /// (at most 2 slots behind head, at most 2 s old).
     ///
-    /// **NOT RELEASED: server flag `SELL_QUOTE_API` off -> HTTP 404
-    /// `sell_quote_not_released`** (arrives as [`Error::Api`](crate::Error::Api)
-    /// with `status == 404`). Tier PRO+ (provisional).
+    /// Live since 2026-12-09 21:29 UTC. Tier PRO+.
     ///
     /// A quote is a SNAPSHOT (`price_semantics: "snapshot_not_guaranteed"`):
     /// later state can differ and execution is not guaranteed. A number is
