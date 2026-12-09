@@ -16,8 +16,13 @@ import path from "node:path";
 
 const OPENAPI_URL = process.env.OPENAPI_URL || "https://madeonsol.com/api/v1/openapi.json";
 const SRC = process.env.SRC_DIR || "src";
-// SDK paths intentionally not in the v1 spec (none today).
-const ALLOW = new Set((process.env.ALLOW || "").split(",").map((s) => s.trim()).filter(Boolean));
+// SDK paths intentionally not in the v1 spec. The sell-quote route exists but is
+// flag-gated (server SELL_QUOTE_API off): the live OpenAPI documents it only once
+// the flag is on. Remove the entry after activation.
+const ALLOW = new Set([
+  "/tokens/:p/sell-quote",
+  ...(process.env.ALLOW || "").split(",").map((s) => s.trim()).filter(Boolean),
+]);
 
 function normalize(p) {
   let s = p.split(/[?#]/)[0];
